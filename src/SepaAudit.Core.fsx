@@ -1,6 +1,8 @@
 module SepaAudit
 
 open System
+open System.Globalization
+open System.Text.RegularExpressions
 open System.Xml.Linq
 
 type Severity =
@@ -121,3 +123,66 @@ let parseMessage (xml: string) : Result<RawMessage, string> =
                           Transactions = transactions }
     with ex ->
         Error ("malformed XML: " + ex.Message)
+
+let private ibanLengths : Map<string, int> =
+    Map.ofList
+        [ "AD", 24
+          "AT", 20
+          "BE", 16
+          "BG", 22
+          "CH", 21
+          "CY", 28
+          "CZ", 24
+          "DE", 22
+          "DK", 18
+          "EE", 20
+          "ES", 24
+          "FI", 18
+          "FR", 27
+          "GB", 22
+          "GI", 23
+          "GR", 27
+          "HR", 21
+          "HU", 28
+          "IE", 22
+          "IS", 26
+          "IT", 27
+          "LI", 21
+          "LT", 20
+          "LU", 20
+          "LV", 21
+          "MC", 27
+          "MT", 31
+          "NL", 18
+          "NO", 15
+          "PL", 28
+          "PT", 25
+          "RO", 24
+          "SE", 24
+          "SI", 19
+          "SK", 24
+          "SM", 27
+          "XK", 20 ]
+
+let validateIban (raw: string) : Result<string, string> =
+    let iban = raw.Trim().Replace(" ", "").Replace("-", "").ToUpperInvariant()
+    if iban.Length < 15 || iban.Length > 34 then
+        Error "IBAN length must be 15-34 characters"
+    elif not (Regex.IsMatch(iban, "^[A-Z]{2}[0-9]{2}[A-Z0-9]+$")) then
+        Error "IBAN has invalid characters or structure"
+    else
+        let country = iban.Substring(0, 2)
+        match Map.tryFind country ibanLengths with
+        | None -> Error ("unsupported IBAN country code " + country)
+        | Some expected when expected <> iban.Length ->
+            Error (sprintf "IBAN for %s must be %d characters, got %d" country expected iban.Length)
+        | Some _ ->
+            let rearranged = iban.Substring(4) + iban.Substring(0, 4)
+            let mutable remainder = 0
+            for ch in rearranged do
+                if ch >= '0' && ch <= '9' then
+                    remainder <- (remainder * 10 + (int ch - int '0')) % 97
+                else
+                    let value = int ch - int 'A' + 10
+                    remainder <- (remainder * 100 + value) % 97
+            if remainder <> 1 then Error "IBAN mod-97 checksum failed" else Ok iban
