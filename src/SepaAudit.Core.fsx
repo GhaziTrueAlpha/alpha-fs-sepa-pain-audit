@@ -186,3 +186,16 @@ let validateIban (raw: string) : Result<string, string> =
                     let value = int ch - int 'A' + 10
                     remainder <- (remainder * 100 + value) % 97
             if remainder <> 1 then Error "IBAN mod-97 checksum failed" else Ok iban
+
+let validateBic (raw: string) : Result<string, string> =
+    let bic = raw.Trim().ToUpperInvariant()
+    if Regex.IsMatch(bic, "^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$") then Ok bic
+    else Error ("invalid BIC: " + raw)
+
+let tryDecimal (raw: string) : decimal option =
+    match Decimal.TryParse(raw.Trim(), NumberStyles.AllowLeadingSign ||| NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture) with
+    | true, value -> Some value
+    | _ -> None
+
+let isValidCurrency (currency: string) : bool =
+    Regex.IsMatch(currency, "^[A-Z]{3}$")
