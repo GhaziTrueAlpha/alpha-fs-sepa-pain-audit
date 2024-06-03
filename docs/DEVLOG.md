@@ -6,3 +6,6 @@
 ## v0.5.0 — 2024-05-28
 - expand Audit group header counts, control sums, and transaction presence implementation notes in DEVLOG
 
+## v0.6.0 — 2024-06-03
+- review Audit group header counts, control sums, and transaction presence implementation notes in DEVLOG
+
