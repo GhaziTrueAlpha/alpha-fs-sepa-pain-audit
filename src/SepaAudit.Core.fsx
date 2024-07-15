@@ -199,3 +199,51 @@ let tryDecimal (raw: string) : decimal option =
 
 let isValidCurrency (currency: string) : bool =
     Regex.IsMatch(currency, "^[A-Z]{3}$")
+
+let auditMessage (msg: RawMessage) : Finding list =
+    let findings = ResizeArray<Finding>()
+    let add severity code context message =
+        findings.Add({ Severity = severity; Code = code; Context = context; Message = message })
+    if String.IsNullOrWhiteSpace msg.MsgId then
+        add Error "MISSING_MSGID" "GrpHdr" "MsgId is required"
+    let txCount = List.length msg.Transactions
+    if txCount = 0 then
+        add Error "NO_TRANSACTIONS" "CstmrCdtTrfInitn" "message contains no CdtTrfTxInf transactions"
+    match msg.NbOfTxsText with
+    | None | Some "" -> add Error "MISSING_NB_OF_TXS" "GrpHdr" "NbOfTxs is required"
+    | Some text ->
+        match Int32.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture) with
+        | true, n ->
+            if n <> txCount then
+                add Error "NB_OF_TXS_MISMATCH" "GrpHdr" (sprintf "NbOfTxs is %d but file contains %d transaction(s)" n txCount)
+        | _ -> add Error "INVALID_NB_OF_TXS" "GrpHdr" ("NbOfTxs is not an integer: " + text)
+    let validPositiveSum =
+        msg.Transactions
+        |> List.choose (fun txn ->
+            if String.IsNullOrWhiteSpace txn.AmountText then None
+            else
+                match tryDecimal txn.AmountText with
+                | Some value when value > 0m -> Some value
+                | _ -> None)
+        |> List.fold (+) 0m
+    match msg.CtrlSumText with
+    | None | Some "" -> add Error "MISSING_CTRL_SUM" "GrpHdr" "CtrlSum is required"
+    | Some text ->
+        match tryDecimal text with
+        | None -> add Error "INVALID_CTRL_SUM" "GrpHdr" ("CtrlSum is not a decimal: " + text)
+        | Some declared ->
+            if declared <> validPositiveSum then
+                add Error "CTRL_SUM_MISMATCH" "GrpHdr" (sprintf "CtrlSum is %M but valid transaction amounts total %M" declared validPositiveSum)
+    findings |> Seq.toList
+
+let auditXml (xml: string) : Result<Finding list, string> =
+    match parseMessage xml with
+    | Error err -> Error err
+    | Ok msg -> Ok (auditMessage msg)
+
+let auditFile (path: string) : Result<Finding list, string> =
+    try
+        let xml = IO.File.ReadAllText(path)
+        auditXml xml
+    with ex ->
+        Error ("cannot read " + path + ": " + ex.Message)
