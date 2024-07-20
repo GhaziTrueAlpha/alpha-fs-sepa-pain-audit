@@ -9,3 +9,6 @@
 ## v0.6.0 — 2024-06-03
 - review Audit group header counts, control sums, and transaction presence implementation notes in DEVLOG
 
+## v0.8.0 — 2024-07-20
+- outline Audit transaction IDs, duplicate end-to-end references, amounts, currencies, IBANs, and BICs...
+
