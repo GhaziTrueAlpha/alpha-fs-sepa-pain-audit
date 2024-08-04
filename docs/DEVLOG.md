@@ -12,3 +12,6 @@
 ## v0.8.0 — 2024-07-20
 - outline Audit transaction IDs, duplicate end-to-end references, amounts, currencies, IBANs, and BICs...
 
+## v0.9.0 — 2024-08-04
+- refine Audit transaction IDs, duplicate end-to-end references, amounts, currencies, IBANs, and BICs...
+
