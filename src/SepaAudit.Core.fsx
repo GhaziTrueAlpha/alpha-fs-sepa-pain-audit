@@ -234,6 +234,41 @@ let auditMessage (msg: RawMessage) : Finding list =
         | Some declared ->
             if declared <> validPositiveSum then
                 add Error "CTRL_SUM_MISMATCH" "GrpHdr" (sprintf "CtrlSum is %M but valid transaction amounts total %M" declared validPositiveSum)
+    let mutable seenE2E = Map.empty<string, int>
+    msg.Transactions |> List.iteri (fun index txn ->
+        let ctx = sprintf "txn[%d] PmtInf=%s E2E=%s" (index + 1) txn.PmtInfId txn.EndToEndId
+        if String.IsNullOrWhiteSpace txn.PmtInfId then
+            add Error "MISSING_PMT_INF_ID" ctx "PmtInfId is required"
+        if String.IsNullOrWhiteSpace txn.EndToEndId then
+            add Error "MISSING_E2E_ID" ctx "EndToEndId is required"
+        else
+            match Map.tryFind txn.EndToEndId seenE2E with
+            | Some firstIndex ->
+                add Error "DUPLICATE_E2E_ID" ctx (sprintf "EndToEndId %s duplicates txn[%d]" txn.EndToEndId (firstIndex + 1))
+            | None -> seenE2E <- Map.add txn.EndToEndId index seenE2E
+        let amountOpt = if String.IsNullOrWhiteSpace txn.AmountText then None else tryDecimal txn.AmountText
+        match amountOpt with
+        | None -> add Error "INVALID_AMOUNT" ctx ("InstdAmt is missing or not a decimal: " + txn.AmountText)
+        | Some value ->
+            if value <= 0m then
+                add Error "NON_POSITIVE_AMOUNT" ctx (sprintf "InstdAmt must be positive, got %M" value)
+            elif Decimal.Round(value, 2) <> value then
+                add Error "AMOUNT_SCALE" ctx (sprintf "InstdAmt has more than 2 decimal places: %M" value)
+        if not (isValidCurrency txn.Currency) then
+            add Error "INVALID_CURRENCY" ctx ("InstdAmt Ccy must be a 3-letter code: " + txn.Currency)
+        match validateIban txn.DebtorIban with
+        | Ok _ -> ()
+        | Error err -> add Error "INVALID_DEBTOR_IBAN" ctx err
+        match validateIban txn.CreditorIban with
+        | Ok _ -> ()
+        | Error err -> add Error "INVALID_CREDITOR_IBAN" ctx err
+        match txn.Bic with
+        | None -> ()
+        | Some bicText when String.IsNullOrWhiteSpace bicText -> ()
+        | Some bicText ->
+            match validateBic bicText with
+            | Ok _ -> ()
+            | Error err -> add Error "INVALID_BIC" ctx err)
     findings |> Seq.toList
 
 let auditXml (xml: string) : Result<Finding list, string> =
