@@ -15,3 +15,6 @@
 ## v0.9.0 — 2024-08-04
 - refine Audit transaction IDs, duplicate end-to-end references, amounts, currencies, IBANs, and BICs...
 
+## v0.11.0 — 2024-08-28
+- summarize Render per-file text diagnostics with severity and summary lines implementation notes in DEVLOG
+
