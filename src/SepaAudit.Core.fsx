@@ -282,3 +282,20 @@ let auditFile (path: string) : Result<Finding list, string> =
         auditXml xml
     with ex ->
         Error ("cannot read " + path + ": " + ex.Message)
+
+let severityName (severity: Severity) : string =
+    match severity with
+    | Error -> "ERROR"
+    | Warning -> "WARNING"
+
+let formatFinding (source: string) (finding: Finding) : string =
+    sprintf "%s: %s %s [%s] %s" source (severityName finding.Severity) finding.Code finding.Context finding.Message
+
+let countFindings (findings: Finding list) : int * int =
+    let errors = findings |> List.filter (fun f -> f.Severity = Error) |> List.length
+    errors, findings.Length - errors
+
+let renderText (source: string) (findings: Finding list) : string =
+    let errors, warnings = countFindings findings
+    let lines = findings |> List.map (formatFinding source)
+    String.Join(Environment.NewLine, lines @ [ sprintf "%s: Summary: %d error(s), %d warning(s)" source errors warnings ]) + Environment.NewLine
