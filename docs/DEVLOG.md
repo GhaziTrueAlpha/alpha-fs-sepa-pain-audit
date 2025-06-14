@@ -18,3 +18,6 @@
 ## v0.11.0 — 2024-08-28
 - summarize Render per-file text diagnostics with severity and summary lines implementation notes in DEVLOG
 
+## v0.13.0 — 2025-06-14
+- record Emit single-document JSON audit reports with escaped findings implementation notes in DEVLOG
+
