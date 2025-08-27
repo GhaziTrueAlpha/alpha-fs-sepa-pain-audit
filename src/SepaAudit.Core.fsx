@@ -2,6 +2,7 @@ module SepaAudit
 
 open System
 open System.Globalization
+open System.Text
 open System.Text.RegularExpressions
 open System.Xml.Linq
 
@@ -299,3 +300,32 @@ let renderText (source: string) (findings: Finding list) : string =
     let errors, warnings = countFindings findings
     let lines = findings |> List.map (formatFinding source)
     String.Join(Environment.NewLine, lines @ [ sprintf "%s: Summary: %d error(s), %d warning(s)" source errors warnings ]) + Environment.NewLine
+
+let escapeJson (value: string) : string =
+    let sb = StringBuilder()
+    sb.Append('"') |> ignore
+    for ch in value do
+        match ch with
+        | '"' -> sb.Append("\\\"") |> ignore
+        | '\\' -> sb.Append("\\\\") |> ignore
+        | '\n' -> sb.Append("\\n") |> ignore
+        | c -> sb.Append(c) |> ignore
+    sb.Append('"') |> ignore
+    sb.ToString()
+
+let private encodeFinding (finding: Finding) : string =
+    sprintf "{\"severity\":%s,\"code\":%s,\"context\":%s,\"message\":%s}"
+        (escapeJson (severityName finding.Severity))
+        (escapeJson finding.Code)
+        (escapeJson finding.Context)
+        (escapeJson finding.Message)
+
+let renderJsonReport (files: (string * Finding list) list) : string =
+    let allFindings = files |> List.collect snd
+    let errors, warnings = countFindings allFindings
+    let encodeFile (source, findings) =
+        let items = findings |> List.map encodeFinding
+        sprintf "{\"file\":%s,\"findings\":[%s]}" (escapeJson source) (String.Join(",", items))
+    let encodedFiles = files |> List.map encodeFile
+    sprintf "{\"ok\":%s,\"errors\":%d,\"warnings\":%d,\"files\":[%s]}"
+        (if errors = 0 then "true" else "false") errors warnings (String.Join(",", encodedFiles))
