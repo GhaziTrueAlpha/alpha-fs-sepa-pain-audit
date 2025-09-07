@@ -21,3 +21,6 @@
 ## v0.13.0 — 2025-06-14
 - record Emit single-document JSON audit reports with escaped findings implementation notes in DEVLOG
 
+## v0.15.0 — 2025-09-07
+- prepare Add F# script CLI with text and JSON output modes implementation notes in DEVLOG
+
