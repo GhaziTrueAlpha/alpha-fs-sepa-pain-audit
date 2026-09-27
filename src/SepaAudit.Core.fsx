@@ -235,6 +235,14 @@ let auditMessage (msg: RawMessage) : Finding list =
         | Some declared ->
             if declared <> validPositiveSum then
                 add Error "CTRL_SUM_MISMATCH" "GrpHdr" (sprintf "CtrlSum is %M but valid transaction amounts total %M" declared validPositiveSum)
+    for (pmtId, dateOpt) in msg.PaymentDates do
+        let ctx = if String.IsNullOrWhiteSpace pmtId then "PmtInf" else "PmtInf " + pmtId
+        match dateOpt with
+        | None -> add Error "MISSING_EXECUTION_DATE" ctx "ReqdExctnDt is required"
+        | Some dateText ->
+            match DateTime.TryParseExact(dateText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None) with
+            | true, _ -> ()
+            | _ -> add Error "INVALID_EXECUTION_DATE" ctx ("ReqdExctnDt must be YYYY-MM-DD: " + dateText)
     let mutable seenE2E = Map.empty<string, int>
     msg.Transactions |> List.iteri (fun index txn ->
         let ctx = sprintf "txn[%d] PmtInf=%s E2E=%s" (index + 1) txn.PmtInfId txn.EndToEndId
@@ -270,6 +278,13 @@ let auditMessage (msg: RawMessage) : Finding list =
             match validateBic bicText with
             | Ok _ -> ()
             | Error err -> add Error "INVALID_BIC" ctx err)
+    let currencies =
+        msg.Transactions
+        |> List.map (fun txn -> txn.Currency)
+        |> List.filter (fun c -> not (String.IsNullOrWhiteSpace c))
+        |> List.distinct
+    if currencies.Length > 1 then
+        add Warning "MULTI_CURRENCY" "CstmrCdtTrfInitn" ("multiple currencies present: " + String.Join(", ", currencies))
     findings |> Seq.toList
 
 let auditXml (xml: string) : Result<Finding list, string> =
