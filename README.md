@@ -4,15 +4,15 @@
 
 **Stack:** F#
 
-**Status:** v0.15.0 development checkpoint (2025-09-07)
+**Status:** v0.19.0 development checkpoint (2026-11-03)
 
 ## Recent checkpoints
-- v0.10.0 (2024-08-20): Audit transaction IDs, duplicate end-to-end references, amounts, currencies, IBANs, and BICs
-- v0.11.0 (2024-08-28): summarize Render per-file text diagnostics with severity and summary lines implementation notes in DEVLOG
-- v0.12.0 (2025-06-09): Render per-file text diagnostics with severity and summary lines
-- v0.13.0 (2025-06-14): record Emit single-document JSON audit reports with escaped findings implementation notes in DEVLOG
 - v0.14.0 (2025-08-27): Emit single-document JSON audit reports with escaped findings
 - v0.15.0 (2025-09-07): prepare Add F# script CLI with text and JSON output modes implementation notes in DEVLOG
+- v0.16.0 (2026-05-28): Add F# script CLI with text and JSON output modes
+- v0.17.0 (2026-09-27): Audit payment execution dates and flag multi-currency messages
+- v0.18.0 (2026-10-22): Add F# test script covering IBAN, control totals, duplicates, dates, and currency warnings
+- v0.19.0 (2026-11-03): polish Harden JSON control escaping and malformed XML element errors implementation notes in DEVLOG
 
 ## Next milestone
-- v0.16.0: Add F# script CLI with text and JSON output modes
+- v0.20.0: Harden JSON control escaping and malformed XML element errors
