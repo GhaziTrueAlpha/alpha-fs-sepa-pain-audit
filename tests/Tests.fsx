@@ -137,6 +137,16 @@ check "malformed XML returns Error"
     (match auditXml "<Document><CstmrCdtTrfInitn>" with
      | Error _ -> true
      | Ok _ -> false)
+check "empty XML returns Error"
+    (match auditXml "" with
+     | Error _ -> true
+     | Ok _ -> false)
+
+let missingHeader = auditXml "<Document><CstmrCdtTrfInitn><PmtInf/></CstmrCdtTrfInitn></Document>"
+check "missing GrpHdr returns Error"
+    (match missingHeader with
+     | Error msg when msg.Contains("GrpHdr") -> true
+     | _ -> false)
 
 let text =
     renderText "sample.xml"
@@ -153,11 +163,14 @@ let json =
            [ { Severity = Error
                Code = "X"
                Context = "ctx"
-               Message = "line1\nline2 \"quoted\"" } ]) ]
+               Message = "line1\nline2\t\"quoted\"\rctrl\u0001end" } ]) ]
 check "json marks not ok" (json.Contains("\"ok\":false"))
 check "json escapes filename quote" (json.Contains("a\\\"b.xml"))
 check "json escapes newline" (json.Contains("line1\\nline2"))
+check "json escapes tab" (json.Contains("\\t"))
+check "json escapes carriage return" (json.Contains("\\r"))
 check "json escapes quote" (json.Contains("\\\"quoted\\\""))
+check "json escapes control characters" (json.Contains("ctrl\\u0001end"))
 
 if failures > 0 then
     eprintfn "%d test(s) failed" failures

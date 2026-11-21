@@ -324,6 +324,11 @@ let escapeJson (value: string) : string =
         | '"' -> sb.Append("\\\"") |> ignore
         | '\\' -> sb.Append("\\\\") |> ignore
         | '\n' -> sb.Append("\\n") |> ignore
+        | '\r' -> sb.Append("\\r") |> ignore
+        | '\t' -> sb.Append("\\t") |> ignore
+        | c when int c < 32 ->
+            sb.Append("\\u") |> ignore
+            sb.Append((int c).ToString("x4")) |> ignore
         | c -> sb.Append(c) |> ignore
     sb.Append('"') |> ignore
     sb.ToString()
