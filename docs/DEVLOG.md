@@ -27,3 +27,6 @@
 ## v0.19.0 — 2026-11-03
 - polish Harden JSON control escaping and malformed XML element errors implementation notes in DEVLOG
 
+## v0.21.0 — 2026-11-25
+- tighten Finalize strict exit behavior, CLI help contract, and release checks implementation notes in DEVLOG
+
