@@ -30,3 +30,6 @@
 ## v0.21.0 — 2026-11-25
 - tighten Finalize strict exit behavior, CLI help contract, and release checks implementation notes in DEVLOG
 
+## v0.22.0 — 2026-12-12
+- outline Finalize strict exit behavior, CLI help contract, and release checks implementation notes in DEVLOG
+
