@@ -311,6 +311,10 @@ let countFindings (findings: Finding list) : int * int =
     let errors = findings |> List.filter (fun f -> f.Severity = Error) |> List.length
     errors, findings.Length - errors
 
+let shouldFail (strict: bool) (findings: Finding list) : bool =
+    let errors, warnings = countFindings findings
+    errors > 0 || (strict && warnings > 0)
+
 let renderText (source: string) (findings: Finding list) : string =
     let errors, warnings = countFindings findings
     let lines = findings |> List.map (formatFinding source)

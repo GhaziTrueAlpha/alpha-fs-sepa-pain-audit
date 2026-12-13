@@ -172,6 +172,21 @@ check "json escapes carriage return" (json.Contains("\\r"))
 check "json escapes quote" (json.Contains("\\\"quoted\\\""))
 check "json escapes control characters" (json.Contains("ctrl\\u0001end"))
 
+let warningOnly =
+    [ { Severity = Warning
+        Code = "MULTI_CURRENCY"
+        Context = "CstmrCdtTrfInitn"
+        Message = "multiple currencies present: EUR, USD" } ]
+let errorOnly =
+    [ { Severity = Error
+        Code = "NB_OF_TXS_MISMATCH"
+        Context = "GrpHdr"
+        Message = "mismatch" } ]
+check "shouldFail ignores warnings in normal mode" (not (shouldFail false warningOnly))
+check "shouldFail fails warnings in strict mode" (shouldFail true warningOnly)
+check "shouldFail fails errors in normal mode" (shouldFail false errorOnly)
+check "shouldFail passes clean findings" (not (shouldFail true []))
+
 if failures > 0 then
     eprintfn "%d test(s) failed" failures
     exit 1
